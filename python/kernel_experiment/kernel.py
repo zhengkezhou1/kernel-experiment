@@ -73,11 +73,9 @@ def _forward_kernel(
   num_iters = bkv // bkv_compute
   lax.fori_loop(0, num_iters, body, None, unroll=True)
 
-  @pl.when(j == grid_width - 1)
-  def end():
-    l = l_scratch_ref[...]
-    l_inv = jnp.tile(1.0 / l, (1, head_dim_repeats))[..., :head_dim]
-    o_ref[...] = (o_scratch_ref[...] * l_inv).astype(o_ref.dtype)
+  l = l_scratch_ref[...]
+  l_inv = jnp.tile(1.0 / l, (1, head_dim_repeats))[..., :head_dim]
+  o_ref[...] = (o_scratch_ref[...] * l_inv).astype(o_ref.dtype)
 
 
 def _pallas_kernel(
