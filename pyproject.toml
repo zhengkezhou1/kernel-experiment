@@ -1,0 +1,30 @@
+[project]
+name = "kernel-experiment"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "zhengkezhou1", email = "zhengke.zhou.dev@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "jax",
+    "jax[tpu]; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "numpy",
+]
+
+[tool.uv]
+environments = [
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+
+[project.scripts]
+kernel-experiment = "kernel_experiment:master"
+
+[build-system]
+requires = ["uv_build>=0.12.1,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = "python"
