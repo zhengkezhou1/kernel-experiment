@@ -14,12 +14,11 @@ seq_len = 8192
 head_dim = 128
 dtype = jnp.bfloat16
 bq = 512
-bkv = 512
 bkv_compute = 512
 
 q = jax.ShapeDtypeStruct((num_heads, seq_len, head_dim), dtype=dtype, sharding=sh)
 k = jax.ShapeDtypeStruct((num_heads, seq_len, head_dim), dtype=dtype, sharding=sh)
 v = jax.ShapeDtypeStruct((num_heads, seq_len, head_dim), dtype=dtype, sharding=sh)
 
-fn = functools.partial(_pallas_kernel, bq=bq, bkv=bkv, bkv_compute=bkv_compute)
+fn = functools.partial(_pallas_kernel, bq=bq, bkv_compute=bkv_compute)
 jax.jit(fn, out_shardings=sh).lower(q, k, v).compile()

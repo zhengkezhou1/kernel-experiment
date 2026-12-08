@@ -24,21 +24,17 @@ def _forward_kernel(
     l_scratch_ref,
     o_scratch_ref,
     *,
-    grid_width: int,
+    seq_len: int,
     bq: int,
-    bkv: int,
     bkv_compute: int,
     head_dim: int,
 ):
-  j = pl.program_id(2)
   head_dim_repeats = pl.cdiv(head_dim, NUM_LANES)
   bkv_repeats = bkv_compute // NUM_LANES
 
-  @pl.when(j == 0)
-  def init():
-    o_scratch_ref[...] = jnp.zeros_like(o_scratch_ref)
-    m_scratch_ref[...] = jnp.full_like(m_scratch_ref, DEFAULT_MASK_VALUE)
-    l_scratch_ref[...] = jnp.zeros_like(l_scratch_ref)
+  o_scratch_ref[...] = jnp.zeros_like(o_scratch_ref)
+  m_scratch_ref[...] = jnp.full_like(m_scratch_ref, DEFAULT_MASK_VALUE)
+  l_scratch_ref[...] = jnp.zeros_like(l_scratch_ref)
 
   def body(kv_compute_index, _):
     slice_k = pl.ds(kv_compute_index * bkv_compute, bkv_compute)
@@ -70,8 +66,8 @@ def _forward_kernel(
     alpha_o = jnp.tile(alpha, (1, head_dim_repeats))[..., :head_dim]
     o_scratch_ref[...] = alpha_o * o_scratch_ref[...] + o_curr
 
-  num_iters = bkv // bkv_compute
-  lax.fori_loop(0, num_iters, body, None, unroll=True)
+  num_iters = seq_len // bkv_compute
+  lax.fori_loop(0, num_iters, body, None)
 
   l = l_scratch_ref[...]
   l_inv = jnp.tile(1.0 / l, (1, head_dim_repeats))[..., :head_dim]
@@ -84,19 +80,17 @@ def _pallas_kernel(
     v: jax.Array,
     *,
     bq: int,
-    bkv: int,
     bkv_compute: int,
 ) -> jax.Array:
   num_heads, seq_len, head_dim = q.shape
-  grid_width = seq_len // bkv
-  grid = (num_heads, seq_len // bq, grid_width)
+  grid = (num_heads, seq_len // bq)
 
-  in_specs = [  # HBM->VMEM
-      pl.BlockSpec((None, bq, head_dim), lambda h, i, j: (h, i, 0)),
-      pl.BlockSpec((None, bkv, head_dim), lambda h, i, j: (h, j, 0)),
-      pl.BlockSpec((None, bkv, head_dim), lambda h, i, j: (h, j, 0)),
+  in_specs = [  # HBM->VMEM: K/V cached per head (4 MiB), only DMA on head change
+      pl.BlockSpec((None, bq, head_dim), lambda h, i: (h, i, 0)),
+      pl.BlockSpec((None, seq_len, head_dim), lambda h, i: (h, 0, 0)),
+      pl.BlockSpec((None, seq_len, head_dim), lambda h, i: (h, 0, 0)),
   ]
-  out_specs = pl.BlockSpec((None, bq, head_dim), lambda h, i, j: (h, i, 0))  # VMEM->HBM
+  out_specs = pl.BlockSpec((None, bq, head_dim), lambda h, i: (h, i, 0))  # VMEM->HBM
   scratch_shapes = [
       pltpu.VMEM((bq, NUM_LANES), jnp.float32),  # M
       pltpu.VMEM((bq, NUM_LANES), jnp.float32),  # L
@@ -106,9 +100,8 @@ def _pallas_kernel(
   return pl.pallas_call(
       functools.partial(
           _forward_kernel,
-          grid_width=grid_width,
+          seq_len=seq_len,
           bq=bq,
-          bkv=bkv,
           bkv_compute=bkv_compute,
           head_dim=head_dim,
       ),
@@ -120,8 +113,8 @@ def _pallas_kernel(
           scratch_shapes=scratch_shapes,
       ),
       compiler_params=pltpu.CompilerParams(
-          dimension_semantics=("parallel", "arbitrary", "arbitrary"),
+          dimension_semantics=("parallel", "parallel"),
       ),
       out_shape=jax.ShapeDtypeStruct(q.shape, q.dtype),
-      name="mha_baseline_fwd",
+      name="mha_kv_cached_fwd",
   )(q, k, v)
