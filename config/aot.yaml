@@ -17,7 +17,7 @@ role_to_task_spec:
       PYTHONUNBUFFERED: "1"
       TMPDIR: /tmp/tpu_logs/tmp
       REPO_URL: https://github.com/zhengkezhou1/kernel-experiment.git
-      GIT_REF: master
+      GIT_REF: vit-mha-8k
       JAX_PLATFORMS: cpu
       TPU_SKIP_MDS_QUERY: "true"
       JAX_ENABLE_COMPILATION_CACHE: "false"
