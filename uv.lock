@@ -59,7 +59,7 @@ wheels = [
 
 [[package]]
 name = "jax"
-version = "0.12.1"
+version = "0.11.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jaxlib" },
@@ -68,9 +68,9 @@ dependencies = [
     { name = "opt-einsum" },
     { name = "scipy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9e/49/c7e9c216845f2659848a3044cb192ba7e1164e9f54760f0c0f71d57f3ac2/jax-0.12.1.tar.gz", hash = "sha256:34b04d0df57f7ce81aacb3ee2c969d7a18e5b729ea5f0bf37969f5c5e010f4a8", size = 3210450, upload-time = "2026-11-18T14:00:11.715Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/90/aa/c3b6ac3863a490661e255d2356802b54d57b533460fa221d30743d81a6c1/jax-0.11.1.tar.gz", hash = "sha256:43e0d45b1dac002eca04c2de73298395225dd0d4651e3f573a540eaa18abfd80", size = 2864119, upload-time = "2026-08-17T20:31:29.938Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/63/90/6ff27c51857224b6dc89a5b4d5b61cb921ef7e7294e895df74f853d8daa4/jax-0.12.1-py3-none-any.whl", hash = "sha256:617d896256e0e3781f5e6b0e5bcdbe49b038d63f69d37dd8de1edf0f1c9f0573", size = 3660228, upload-time = "2026-11-18T13:57:38.918Z" },
+    { url = "https://files.pythonhosted.org/packages/8f/f4/5f9a286e1eeca9faa8b83885edccf63ab2f1b22e17f6a5ea66ac86b1afe4/jax-0.11.1-py3-none-any.whl", hash = "sha256:72ed60bf85a0b53d0f5b5cd61e37a8b25f369f6f88481feb98ab489894861a82", size = 3302513, upload-time = "2026-08-17T20:29:00.294Z" },
 ]
 
 [package.optional-dependencies]
@@ -82,7 +82,7 @@ tpu = [
 
 [[package]]
 name = "jaxlib"
-version = "0.12.1"
+version = "0.11.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ml-dtypes" },
@@ -90,18 +90,18 @@ dependencies = [
     { name = "scipy" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5a/39/e9474ec651d90364010dee9e906dcccc2b8c11cdc4a20a2dc8d8ef6085fb/jaxlib-0.12.1-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:c5ac929cc5037fdb000ce5fc16d13a9e114819ac4d60a285b073a4ebc091b8d4", size = 58454209, upload-time = "2026-11-18T13:58:54.087Z" },
-    { url = "https://files.pythonhosted.org/packages/f5/43/762ac1c94ac146e6a4f8cca9b34e1cdf9e4a1bd8a4994ae733086d4c898d/jaxlib-0.12.1-cp312-cp312-manylinux_2_27_x86_64.whl", hash = "sha256:596a8a7772aa92e32c2c40967577c3ffea00645544e2166a54f50208b4003f42", size = 83359059, upload-time = "2026-11-18T13:59:00.597Z" },
-    { url = "https://files.pythonhosted.org/packages/c4/34/e4f8339e844e2e3b544bb0830775ba2726bc15ddd5c8974b196dd30c1510/jaxlib-0.12.1-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:0bc51f229b684a3fe9b6d430428db16c265d436a879762fd35c88ef233c0e915", size = 58453897, upload-time = "2026-11-18T13:59:06.884Z" },
-    { url = "https://files.pythonhosted.org/packages/58/e0/359fc4cafd769171b7372f869ae013392598f7853bb25490ea5a7e08a982/jaxlib-0.12.1-cp313-cp313-manylinux_2_27_x86_64.whl", hash = "sha256:5d29c5f1ff9643ef8366a24cfecedb8a98c0bad4f0c87d5d9a47721c6fc193d8", size = 83360926, upload-time = "2026-11-18T13:59:14.608Z" },
-    { url = "https://files.pythonhosted.org/packages/61/ae/e6aa861d7f5f53da8d47f689b9ac75ac00089d79e37bbbea6bcc91a90918/jaxlib-0.12.1-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:9f0f66f06c5cc4ada97fa40803adedd46c343e877a83b4e4cecff22d8bb56464", size = 58461393, upload-time = "2026-11-18T13:59:21.263Z" },
-    { url = "https://files.pythonhosted.org/packages/80/23/40c688c435b1a3277ace67da9f0774e93a2f7e65c8aab6cf6d2eb6ec913a/jaxlib-0.12.1-cp314-cp314-manylinux_2_27_x86_64.whl", hash = "sha256:85007bf4dadbcdfd84b951cdbfefd3c418c2ff2c30e93760dc83166847345112", size = 83361591, upload-time = "2026-11-18T13:59:31.513Z" },
-    { url = "https://files.pythonhosted.org/packages/f5/03/214f813991cb282c274986058055b2611b04d707a96bfa2f42b769b17f8d/jaxlib-0.12.1-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:89bb3c2f76f4c55044fd95c82cc1aa1e77f4fcd730494a648ce67edb1977e953", size = 58551884, upload-time = "2026-11-18T13:59:38.614Z" },
-    { url = "https://files.pythonhosted.org/packages/f2/14/e0b51eef32eb4641935d533d50461044ba5df5e9e0496fe98b9a39f8a596/jaxlib-0.12.1-cp314-cp314t-manylinux_2_27_x86_64.whl", hash = "sha256:654d90ef59489966c9b077cc8f0632629d0fde29a08cc78db69495e1ab17f110", size = 83451232, upload-time = "2026-11-18T13:59:45.353Z" },
-    { url = "https://files.pythonhosted.org/packages/3b/70/34220bdc0fd6c7d153b0367f9e47bd2bea503ff1b50e6a5857a1cf94380c/jaxlib-0.12.1-cp315-cp315-macosx_11_0_arm64.whl", hash = "sha256:e36732f0824fa819d10a0f5811241a378af5f1c55b336734e1007a3bc6d82ffa", size = 58460145, upload-time = "2026-11-18T13:59:48.577Z" },
-    { url = "https://files.pythonhosted.org/packages/30/40/cbc52923fd69364c69ae1cd6df3e9539fedcc67cb18534031ed594153bf6/jaxlib-0.12.1-cp315-cp315-manylinux_2_27_x86_64.whl", hash = "sha256:61b631f9897aaf7d0d032c2c86c3eb094a36a9097e734bf2806ca26ca23b82f6", size = 83362525, upload-time = "2026-11-18T13:59:54.988Z" },
-    { url = "https://files.pythonhosted.org/packages/3f/01/64a19369896b375cbae47c22118a94a1b350491e79409317efbceac0d64b/jaxlib-0.12.1-cp315-cp315t-macosx_11_0_arm64.whl", hash = "sha256:412334e27d46a325b6a2d369a85d19c7452aab0cae29ea07da57f7afd981057f", size = 58550792, upload-time = "2026-11-18T14:00:02.246Z" },
-    { url = "https://files.pythonhosted.org/packages/eb/b0/d84e28ae767db4ffd9951b32dfd315195a8f70594b7ce41871b2815748fb/jaxlib-0.12.1-cp315-cp315t-manylinux_2_27_x86_64.whl", hash = "sha256:3cb24d4ff03648236f5b01757b34487eb3415883519c67338b7479d6c0c56952", size = 83460037, upload-time = "2026-11-18T14:00:09.26Z" },
+    { url = "https://files.pythonhosted.org/packages/6a/b4/9a7caf8704536e694ab8b4286eb4afa2224f3f75283f370d2246343e7bbc/jaxlib-0.11.1-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:384f633331c012491ccd65c38d47cd80d4131f5b3852694766bffa9385ddc9f3", size = 63173264, upload-time = "2026-08-17T20:30:07.721Z" },
+    { url = "https://files.pythonhosted.org/packages/05/41/07c259ea10a5eeb100a66222507e2ce3a01474fa8f13c250bf1a3559a5bb/jaxlib-0.11.1-cp312-cp312-manylinux_2_27_x86_64.whl", hash = "sha256:c3dcec3bb33ebf5c76dc33f962c796652c077edb246464fa32cb1d8fcb6087e6", size = 87903454, upload-time = "2026-08-17T20:30:14.889Z" },
+    { url = "https://files.pythonhosted.org/packages/a0/22/d076bf545853d1f60ef906cb6d69751f9b149f857f4390de989d5165ed80/jaxlib-0.11.1-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:c7518af3168ab4cf0a00b92f5463018baf0dad3faa3b358a3d688996afa6fd50", size = 63174384, upload-time = "2026-08-17T20:30:21.949Z" },
+    { url = "https://files.pythonhosted.org/packages/f5/28/ef1371618e784880e68c2ab5277d5ccbaf518a2a5ec9ec05ef90a9ee7d1b/jaxlib-0.11.1-cp313-cp313-manylinux_2_27_x86_64.whl", hash = "sha256:7ebe86a7b891fcda83e7f634a677d285681a7b80b3ec9ed435536078a8371acf", size = 87901562, upload-time = "2026-08-17T20:30:28.873Z" },
+    { url = "https://files.pythonhosted.org/packages/a8/90/29f37540af0d463838eaac236d58267815a972a5e2f5e59dc6e1992c5dbc/jaxlib-0.11.1-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:a063d6110d296a935933c35aa7ed61b3a22ae2466e38834eecd48ae2d14fb8a3", size = 63174889, upload-time = "2026-08-17T20:30:35.472Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/a2/07dba61656a7fd3b0db734834158e9abcc56372592d9326cf39a72c36762/jaxlib-0.11.1-cp314-cp314-manylinux_2_27_x86_64.whl", hash = "sha256:739ead792ddb854cb3ca5decfe00aab08a731131ab2cbeed9b74f4545c92fd01", size = 87903999, upload-time = "2026-08-17T20:30:42.645Z" },
+    { url = "https://files.pythonhosted.org/packages/ab/2f/d4eef297c2f8c3dd5e2ba1afb12d14328c13d343681d70d6d5eb95e53f17/jaxlib-0.11.1-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:8dfbca728bd534c0690514527a15db52a8e74f7bae406984b57a3c0c99e75ab6", size = 63263304, upload-time = "2026-08-17T20:30:50.17Z" },
+    { url = "https://files.pythonhosted.org/packages/d5/c6/d2e03edf89d577241aaa70a82a21a7e2474a113af4f7e5b2bccd65f72a2e/jaxlib-0.11.1-cp314-cp314t-manylinux_2_27_x86_64.whl", hash = "sha256:12803e2d6ca821d9f59aeb31ceaa6e49403aaeefbb62e3cba90e1ebcbe244209", size = 87999113, upload-time = "2026-08-17T20:30:57.474Z" },
+    { url = "https://files.pythonhosted.org/packages/69/93/da40546a2f67735717a1ffb4751da4eb92527fa326caa6e9973444b41321/jaxlib-0.11.1-cp315-cp315-macosx_11_0_arm64.whl", hash = "sha256:6e264bd7cecff9053f71c4c7d1aeb0940aa7da9226ddcb00117abb39b5faccf4", size = 63174333, upload-time = "2026-08-17T20:31:00.789Z" },
+    { url = "https://files.pythonhosted.org/packages/d9/c4/44e62769133051f37e12e33cf41e50c24c229c9378624c076edf53f8dd73/jaxlib-0.11.1-cp315-cp315-manylinux_2_27_x86_64.whl", hash = "sha256:b953f341c67d28f202b8af6dfaf9908281e2129ad9bc100454a9fdd2dae0b6f2", size = 87904049, upload-time = "2026-08-17T20:31:12.41Z" },
+    { url = "https://files.pythonhosted.org/packages/8f/17/bbc0a38d2d560c92e1dd123d293ec2f78e24a843baa13238fd361e7ab370/jaxlib-0.11.1-cp315-cp315t-macosx_11_0_arm64.whl", hash = "sha256:d3945259807c26d231a2b61a63f4b6f1058f6519803b9bcc55ea2f1ae6a13108", size = 63263361, upload-time = "2026-08-17T20:31:20.369Z" },
+    { url = "https://files.pythonhosted.org/packages/8c/e7/9593d22d398b66dae5fab17f961ed16ce7acfe11425276a6d2a0200d97ff/jaxlib-0.11.1-cp315-cp315t-manylinux_2_27_x86_64.whl", hash = "sha256:a3064a14d47f03b777454667bc8bf0a7c2d506714fe108adacf734f63cd7a5ae", size = 87998599, upload-time = "2026-08-17T20:31:27.376Z" },
 ]
 
 [[package]]
@@ -116,22 +116,22 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "jax" },
-    { name = "jax", extras = ["tpu"], marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
+    { name = "jax", specifier = "==0.11.1" },
+    { name = "jax", extras = ["tpu"], marker = "platform_machine == 'x86_64' and sys_platform == 'linux'", specifier = "==0.11.1" },
     { name = "numpy" },
 ]
 
 [[package]]
 name = "libtpu"
-version = "0.0.53.2"
+version = "0.0.46.3"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c0/3d/8251f4668ed0ebfc38800eb65ad110afdcd13517d36bf8d09ff8c5278284/libtpu-0.0.53.2-cp312-cp312-manylinux_2_31_x86_64.whl", hash = "sha256:2c53eff0554be3a82f812c15ff321e189beb930987f81264af1f1fbe04feb541", size = 136291917, upload-time = "2026-11-26T15:40:42.922Z" },
-    { url = "https://files.pythonhosted.org/packages/b9/b7/a828c81ef1707e1e7f15097c885b0f2baaf51df7b098054c8d1055487dd8/libtpu-0.0.53.2-cp313-cp313-manylinux_2_31_x86_64.whl", hash = "sha256:485552e80eddbfa945dd31a4008c5453e3d733189f57e67ece7a2d27bedc123d", size = 136292606, upload-time = "2026-11-26T15:40:25.094Z" },
-    { url = "https://files.pythonhosted.org/packages/8c/6b/078c9b3ea8611efe06cf8997b13dcf5407caae59897728255ac5f715ce55/libtpu-0.0.53.2-cp314-cp314-manylinux_2_31_x86_64.whl", hash = "sha256:8a6f9589079d2b1d4d1b35af9da2aaa4c93b7e144f338b8ef0f469bdd340b12b", size = 136292624, upload-time = "2026-11-26T15:40:34.179Z" },
-    { url = "https://files.pythonhosted.org/packages/25/8d/34f5c088fa06c371563cb6532b37349b159c2db1ccb3c56f750a6caaf879/libtpu-0.0.53.2-cp314-cp314t-manylinux_2_31_x86_64.whl", hash = "sha256:00bbf4bcc0f9a648f824deedb4b7745fd2581a0d5483b2dab13f7c4ed6edc463", size = 136292941, upload-time = "2026-11-26T15:40:04.131Z" },
-    { url = "https://files.pythonhosted.org/packages/1f/3e/29bff3077578ba91997e1fa4dde9d05b7c67a5507e067a655927e766aac5/libtpu-0.0.53.2-cp315-cp315-manylinux_2_31_x86_64.whl", hash = "sha256:44a1d2c532e57cd6431a1d30cb54c24cd3b9f32d785eb894c2ccaa61b792f379", size = 136292641, upload-time = "2026-11-26T15:40:18.468Z" },
-    { url = "https://files.pythonhosted.org/packages/a4/b4/e277bf1d0fd615091866e0fd30bf9b61ce1058a7e62112ac57b9fed48f05/libtpu-0.0.53.2-cp315-cp315t-manylinux_2_31_x86_64.whl", hash = "sha256:9e1a96c41d68f768bf903775d71986a5fcb44139bf4b8d1155c2e222e6f03d70", size = 136292843, upload-time = "2026-11-26T15:39:56.725Z" },
+    { url = "https://files.pythonhosted.org/packages/12/77/e98f9e31e735b0f6bc73e6c8f676da523a062a5baabbc6f96b505f1d48e5/libtpu-0.0.46.3-cp312-cp312-manylinux_2_31_x86_64.whl", hash = "sha256:0d42cb5fb58fda7bf132fbe678c115fdb49c77fcf22b713bc2e24688c124eafb", size = 216540223, upload-time = "2026-10-15T23:42:56.256Z" },
+    { url = "https://files.pythonhosted.org/packages/91/11/bdae0fb12c46b0632b56d52af05d859d20c21240b64bfc0292f055c70c8a/libtpu-0.0.46.3-cp313-cp313-manylinux_2_31_x86_64.whl", hash = "sha256:351432a7b4f6288354d68bb1d7414eee03f6790e9527084f99b1551232809c66", size = 216540327, upload-time = "2026-10-15T23:43:06.412Z" },
+    { url = "https://files.pythonhosted.org/packages/9a/16/2e0240b0028e2f8f08871adce473a1650d2f7b2051bbaee2c1f910b762ae/libtpu-0.0.46.3-cp314-cp314-manylinux_2_31_x86_64.whl", hash = "sha256:095e4489fa3bad90a4c639c781994d11e171349c737de821d7f39ac4f30bab3d", size = 216540078, upload-time = "2026-10-15T23:43:37.123Z" },
+    { url = "https://files.pythonhosted.org/packages/1e/ba/09f2afea4080215aa8da94bdca5a4082df09b1618c1373366f5059fa1dca/libtpu-0.0.46.3-cp314-cp314t-manylinux_2_31_x86_64.whl", hash = "sha256:41bec8966cf41212507d14607dc024b829aa84b7bf19dc0e1354561f1afa6742", size = 216541039, upload-time = "2026-10-15T23:43:16.305Z" },
+    { url = "https://files.pythonhosted.org/packages/dc/1f/b675d5ace163399f9e7026528d7bbaf7f0379e5ab68d460a61ef3b2855b7/libtpu-0.0.46.3-cp315-cp315-manylinux_2_31_x86_64.whl", hash = "sha256:43a67f801929b76f9352f8ea0b358fc10395025748463a7bd71a2a06bb487b3b", size = 216540117, upload-time = "2026-10-15T23:42:35.101Z" },
+    { url = "https://files.pythonhosted.org/packages/03/5a/d5c3fdfa526547c50716d487f7b6701ce6950f51720472f6474c3fd8d4f2/libtpu-0.0.46.3-cp315-cp315t-manylinux_2_31_x86_64.whl", hash = "sha256:7b7dbd1903d11da6946f49cd822ec1888ba62c1aa13598c412349b81747147f9", size = 216541094, upload-time = "2026-10-15T23:42:45.972Z" },
 ]
 
 [[package]]

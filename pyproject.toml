@@ -8,8 +8,8 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
-    "jax",
-    "jax[tpu]; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "jax==0.11.1",
+    "jax[tpu]==0.11.1; sys_platform == 'linux' and platform_machine == 'x86_64'",
     "numpy",
 ]
 

@@ -1,0 +1,12 @@
+schema_version: 1
+exp_id: <exp_id>
+spec:
+  name: export-llo
+  outputs:
+    - path: llo.tar.gz.b64
+      type: text
+      required: true
+  command: |
+    set -eu
+    mkdir -p "$RESULT_LOCAL_DIR"
+    tar -czf - -C "$ARTIFACT_LOCAL_DIR" llo hlo | base64 > "$RESULT_LOCAL_DIR/llo.tar.gz.b64"

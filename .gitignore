@@ -26,3 +26,6 @@ htmlcov/
 .vscode/
 *.swp
 *.swo
+
+# Downloaded Falcon artifacts (LLO / Mosaic dumps)
+.analysis/
