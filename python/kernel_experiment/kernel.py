@@ -23,10 +23,13 @@ def _forward_kernel(
     m_scratch_ref,
     l_scratch_ref,
     o_scratch_ref,
-    # Ping-pong pipeline buffers (VMEM)
-    qk_scratch_ref,
-    s_scratch_ref,
-    alpha_scratch_ref,
+    # Separate ping-pong VMEM buffers (distinct allocations -> static no-alias)
+    qk0_ref,
+    qk1_ref,
+    s0_ref,
+    s1_ref,
+    alpha0_ref,
+    alpha1_ref,
     *,
     seq_len: int,
     bq: int,
@@ -36,22 +39,24 @@ def _forward_kernel(
   head_dim_repeats = pl.cdiv(head_dim, NUM_LANES)
   bkv_repeats = bkv_compute // NUM_LANES
   num_iters = seq_len // bkv_compute
-  assert num_iters >= 2, f"3-stage pipeline requires num_iters >= 2, got {num_iters}"
+  assert num_iters >= 2 and num_iters % 2 == 0, (
+      f"Unrolled 3-stage pipeline requires even num_iters >= 2, got {num_iters}"
+  )
 
   o_scratch_ref[...] = jnp.zeros_like(o_scratch_ref)
   m_scratch_ref[...] = jnp.full_like(m_scratch_ref, DEFAULT_MASK_VALUE)
   l_scratch_ref[...] = jnp.zeros_like(l_scratch_ref)
 
-  def compute_qk(idx, dst_slot):
+  def compute_qk(idx, dst_qk_ref):
     slice_k = pl.ds(idx * bkv_compute, bkv_compute)
     q = q_ref[...]
     k = k_ref[slice_k, :]
-    qk_scratch_ref[dst_slot] = lax.dot_general(
+    dst_qk_ref[...] = lax.dot_general(
         q, k, NT_DIM_NUMBERS, preferred_element_type=jnp.float32
     )
 
-  def online_softmax(slot):
-    qk = qk_scratch_ref[slot]
+  def online_softmax(src_qk_ref, dst_s_ref, dst_alpha_ref):
+    qk = src_qk_ref[...]
     m_prev = m_scratch_ref[...]
     l_prev = l_scratch_ref[...]
 
@@ -65,13 +70,13 @@ def _forward_kernel(
     l_next = l_curr + alpha * l_prev
     m_scratch_ref[...] = m_next
     l_scratch_ref[...] = l_next
-    s_scratch_ref[slot] = s_curr
-    alpha_scratch_ref[slot] = alpha
+    dst_s_ref[...] = s_curr
+    dst_alpha_ref[...] = alpha
 
-  def update_pv(idx, src_slot):
+  def update_pv(idx, src_s_ref, src_alpha_ref):
     slice_v = pl.ds(idx * bkv_compute, bkv_compute)
-    s_prev = s_scratch_ref[src_slot]
-    alpha_prev = alpha_scratch_ref[src_slot]
+    s_prev = src_s_ref[...]
+    alpha_prev = src_alpha_ref[...]
     v = v_ref[slice_v, :].astype(jnp.float32)
     o_curr = lax.dot_general(
         s_prev, v, NN_DIM_NUMBERS, preferred_element_type=jnp.float32
@@ -79,30 +84,30 @@ def _forward_kernel(
     alpha_o = jnp.tile(alpha_prev, (1, head_dim_repeats))[..., :head_dim]
     o_scratch_ref[...] = alpha_o * o_scratch_ref[...] + o_curr
 
-  # Prologue: fill stages 0 and 1 in ping-pong VMEM slots
-  compute_qk(0, 0)
-  online_softmax(0)
-  compute_qk(1, 1)
+  # Prologue: QK_0 -> qk0, Softmax_0 -> (s0, alpha0), QK_1 -> qk1
+  compute_qk(0, qk0_ref)
+  online_softmax(qk0_ref, s0_ref, alpha0_ref)
+  compute_qk(1, qk1_ref)
 
-  # Steady-state 3-stage pipeline (VPU sandwiched between the two MXU stages):
-  #   Stage 1 (MXU): QK_{i+1} -> qk[alt]
-  #   Stage 2 (VPU): Softmax_i <- qk[cur] -> s[cur], alpha[cur]
-  #   Stage 3 (MXU): PV_{i-1} <- s[alt], alpha[alt]
-  def body(i, _):
-    cur = i & 1
-    alt = cur ^ 1
-    compute_qk(i + 1, alt)
-    online_softmax(cur)
-    update_pv(i - 1, alt)
+  # Steady-state 2x-unrolled 3-stage pipeline with distinct VMEM refs (no-alias)
+  def body(k, _):
+    i = 2 * k + 1
+    # Odd step (i = 1, 3, ..., N-3): reads {qk1, s0, alpha0}, writes {qk0, s1, alpha1}
+    compute_qk(i + 1, qk0_ref)
+    online_softmax(qk1_ref, s1_ref, alpha1_ref)
+    update_pv(i - 1, s0_ref, alpha0_ref)
 
-  lax.fori_loop(1, num_iters - 1, body, None)
+    # Even step (i+1 = 2, 4, ..., N-2): reads {qk0, s1, alpha1}, writes {qk1, s0, alpha0}
+    compute_qk(i + 2, qk1_ref)
+    online_softmax(qk0_ref, s0_ref, alpha0_ref)
+    update_pv(i, s1_ref, alpha1_ref)
 
-  # Epilogue: drain PV_{N-2}, Softmax_{N-1}, PV_{N-1}
-  last_slot = (num_iters - 1) & 1
-  prev_slot = last_slot ^ 1
-  update_pv(num_iters - 2, prev_slot)
-  online_softmax(last_slot)
-  update_pv(num_iters - 1, last_slot)
+  lax.fori_loop(0, (num_iters - 2) // 2, body, None)
+
+  # Epilogue: drain PV_{N-2} (s0/alpha0), Softmax_{N-1} (qk1 -> s1/alpha1), PV_{N-1} (s1/alpha1)
+  update_pv(num_iters - 2, s0_ref, alpha0_ref)
+  online_softmax(qk1_ref, s1_ref, alpha1_ref)
+  update_pv(num_iters - 1, s1_ref, alpha1_ref)
 
   l = l_scratch_ref[...]
   l_inv = jnp.tile(1.0 / l, (1, head_dim_repeats))[..., :head_dim]
@@ -130,9 +135,12 @@ def _pallas_kernel(
       pltpu.VMEM((bq, NUM_LANES), jnp.float32),  # M
       pltpu.VMEM((bq, NUM_LANES), jnp.float32),  # L
       pltpu.VMEM((bq, head_dim), jnp.float32),  # output
-      pltpu.VMEM((2, bq, bkv_compute), jnp.float32),  # QK ping-pong
-      pltpu.VMEM((2, bq, bkv_compute), jnp.float32),  # S ping-pong
-      pltpu.VMEM((2, bq, NUM_LANES), jnp.float32),  # alpha ping-pong
+      pltpu.VMEM((bq, bkv_compute), jnp.float32),  # QK 0
+      pltpu.VMEM((bq, bkv_compute), jnp.float32),  # QK 1
+      pltpu.VMEM((bq, bkv_compute), jnp.float32),  # S 0
+      pltpu.VMEM((bq, bkv_compute), jnp.float32),  # S 1
+      pltpu.VMEM((bq, NUM_LANES), jnp.float32),  # alpha 0
+      pltpu.VMEM((bq, NUM_LANES), jnp.float32),  # alpha 1
   ]
 
   return pl.pallas_call(
@@ -154,5 +162,5 @@ def _pallas_kernel(
           dimension_semantics=("parallel", "parallel"),
       ),
       out_shape=jax.ShapeDtypeStruct(q.shape, q.dtype),
-      name="mha_kv_cached_pipe3_vmem_interleaved_fwd",
+      name="mha_kv_cached_pipe3_noalias_fwd",
   )(q, k, v)
