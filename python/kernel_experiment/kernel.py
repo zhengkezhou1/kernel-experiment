@@ -102,7 +102,7 @@ def _forward_kernel(
     online_softmax(qk0_ref, s0_ref, alpha0_ref)
     update_pv(i, s1_ref, alpha1_ref)
 
-  lax.fori_loop(0, (num_iters - 2) // 2, body, None)
+  lax.fori_loop(0, (num_iters - 2) // 2, body, None, unroll=True)
 
   # Epilogue: drain PV_{N-2} (s0/alpha0), Softmax_{N-1} (qk1 -> s1/alpha1), PV_{N-1} (s1/alpha1)
   update_pv(num_iters - 2, s0_ref, alpha0_ref)
@@ -162,5 +162,5 @@ def _pallas_kernel(
           dimension_semantics=("parallel", "parallel"),
       ),
       out_shape=jax.ShapeDtypeStruct(q.shape, q.dtype),
-      name="mha_kv_cached_pipe3_noalias_fwd",
+      name="mha_kv_cached_pipe3_noalias_unroll_fwd",
   )(q, k, v)
