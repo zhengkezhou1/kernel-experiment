@@ -13,8 +13,8 @@ num_heads = 16
 seq_len = 8192
 head_dim = 128
 dtype = jnp.bfloat16
-bq = 128
-bkv_compute = 128
+bq = 512
+bkv_compute = 512
 
 q = jax.ShapeDtypeStruct((num_heads, seq_len, head_dim), dtype=dtype, sharding=sh)
 k = jax.ShapeDtypeStruct((num_heads, seq_len, head_dim), dtype=dtype, sharding=sh)
