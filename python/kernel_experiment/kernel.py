@@ -7,6 +7,7 @@ import jax.numpy as jnp
 import numpy as np
 
 NUM_LANES = 128
+LOG2E = 1.4426950408889634
 DEFAULT_MASK_VALUE = -0.7 * float(np.finfo(np.dtype("float32")).max)
 NT_DIM_NUMBERS = (((1,), (1,)), ((), ()))
 NN_DIM_NUMBERS = (((1,), (0,)), ((), ()))
@@ -46,13 +47,13 @@ def _forward_kernel(
   o_scratch_ref[...] = jnp.zeros_like(o_scratch_ref)
   m_scratch_ref[...] = jnp.full_like(m_scratch_ref, DEFAULT_MASK_VALUE)
   l_scratch_ref[...] = jnp.zeros_like(l_scratch_ref)
+  q_scaled = (q_ref[...].astype(jnp.float32) * LOG2E).astype(q_ref.dtype)
 
   def compute_qk(idx, dst_qk_ref):
     slice_k = pl.ds(idx * bkv_compute, bkv_compute)
-    q = q_ref[...]
     k = k_ref[slice_k, :]
     dst_qk_ref[...] = lax.dot_general(
-        q, k, NT_DIM_NUMBERS, preferred_element_type=jnp.float32
+        q_scaled, k, NT_DIM_NUMBERS, preferred_element_type=jnp.float32
     )
 
   def online_softmax(src_qk_ref, dst_s_ref, dst_alpha_ref):
@@ -63,10 +64,10 @@ def _forward_kernel(
     m_curr = qk.max(axis=-1)[:, None]
     m_next = jnp.maximum(m_prev, m_curr)
 
-    s_curr = jnp.exp(qk - jnp.tile(m_next, (1, bkv_repeats)))
+    s_curr = jnp.exp2(qk - jnp.tile(m_next, (1, bkv_repeats)))
     l_curr = lax.broadcast_in_dim(s_curr.sum(axis=-1), l_prev.shape, (0,))
 
-    alpha = jnp.exp(m_prev - m_next)
+    alpha = jnp.exp2(m_prev - m_next)
     l_next = l_curr + alpha * l_prev
     m_scratch_ref[...] = m_next
     l_scratch_ref[...] = l_next
@@ -162,5 +163,5 @@ def _pallas_kernel(
           dimension_semantics=("parallel", "parallel"),
       ),
       out_shape=jax.ShapeDtypeStruct(q.shape, q.dtype),
-      name="mha_kv_cached_pipe3_noalias_unroll_fwd",
+      name="mha_kv_cached_pipe3_noalias_unroll_exp2_fwd",
   )(q, k, v)
