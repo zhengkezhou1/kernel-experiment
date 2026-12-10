@@ -24,13 +24,9 @@ def _forward_kernel(
     m_scratch_ref,
     l_scratch_ref,
     o_scratch_ref,
-    # Separate ping-pong VMEM buffers (distinct allocations -> static no-alias)
+    # Separate ping-pong QK VMEM buffers (distinct allocations -> static no-alias)
     qk0_ref,
     qk1_ref,
-    s0_ref,
-    s1_ref,
-    alpha0_ref,
-    alpha1_ref,
     *,
     seq_len: int,
     bq: int,
@@ -41,7 +37,7 @@ def _forward_kernel(
   bkv_repeats = bkv_compute // NUM_LANES
   num_iters = seq_len // bkv_compute
   assert num_iters >= 2 and num_iters % 2 == 0, (
-      f"Unrolled 3-stage pipeline requires even num_iters >= 2, got {num_iters}"
+      f"Unrolled 2-stage pipeline requires even num_iters >= 2, got {num_iters}"
   )
 
   o_scratch_ref[...] = jnp.zeros_like(o_scratch_ref)
@@ -56,7 +52,7 @@ def _forward_kernel(
         q_scaled, k, NT_DIM_NUMBERS, preferred_element_type=jnp.float32
     )
 
-  def online_softmax(src_qk_ref, dst_s_ref, dst_alpha_ref):
+  def softmax_and_pv(idx, src_qk_ref):
     qk = src_qk_ref[...]
     m_prev = m_scratch_ref[...]
     l_prev = l_scratch_ref[...]
@@ -71,44 +67,35 @@ def _forward_kernel(
     l_next = l_curr + alpha * l_prev
     m_scratch_ref[...] = m_next
     l_scratch_ref[...] = l_next
-    dst_s_ref[...] = s_curr
-    dst_alpha_ref[...] = alpha
 
-  def update_pv(idx, src_s_ref, src_alpha_ref):
     slice_v = pl.ds(idx * bkv_compute, bkv_compute)
-    s_prev = src_s_ref[...]
-    alpha_prev = src_alpha_ref[...]
     v = v_ref[slice_v, :].astype(jnp.float32)
     o_curr = lax.dot_general(
-        s_prev, v, NN_DIM_NUMBERS, preferred_element_type=jnp.float32
+        s_curr, v, NN_DIM_NUMBERS, preferred_element_type=jnp.float32
     )
-    alpha_o = jnp.tile(alpha_prev, (1, head_dim_repeats))[..., :head_dim]
+    alpha_o = jnp.tile(alpha, (1, head_dim_repeats))[..., :head_dim]
     o_scratch_ref[...] = alpha_o * o_scratch_ref[...] + o_curr
 
-  # Prologue: QK_0 -> qk0, Softmax_0 -> (s0, alpha0), QK_1 -> qk1
+  # Prologue: QK_0 -> qk0
   compute_qk(0, qk0_ref)
-  online_softmax(qk0_ref, s0_ref, alpha0_ref)
-  compute_qk(1, qk1_ref)
 
-  # Steady-state 2x-unrolled 3-stage pipeline with distinct VMEM refs (no-alias)
+  # Fully unrolled 2-stage pipeline (only QK staged in VMEM; S and alpha stay fused in VREG):
+  #   Even step i:   QK_{i+1} -> qk1,  Softmax_i + PV_i     <- qk0
+  #   Odd  step i+1: QK_{i+2} -> qk0,  Softmax_{i+1}+PV_{i+1} <- qk1
   def body(k, _):
-    i = 2 * k + 1
-    # Odd step (i = 1, 3, ..., N-3): reads {qk1, s0, alpha0}, writes {qk0, s1, alpha1}
-    compute_qk(i + 1, qk0_ref)
-    online_softmax(qk1_ref, s1_ref, alpha1_ref)
-    update_pv(i - 1, s0_ref, alpha0_ref)
+    i = 2 * k
+    compute_qk(i + 1, qk1_ref)
+    softmax_and_pv(i, qk0_ref)
 
-    # Even step (i+1 = 2, 4, ..., N-2): reads {qk0, s1, alpha1}, writes {qk1, s0, alpha0}
-    compute_qk(i + 2, qk1_ref)
-    online_softmax(qk0_ref, s0_ref, alpha0_ref)
-    update_pv(i, s1_ref, alpha1_ref)
+    compute_qk(i + 2, qk0_ref)
+    softmax_and_pv(i + 1, qk1_ref)
 
   lax.fori_loop(0, (num_iters - 2) // 2, body, None, unroll=True)
 
-  # Epilogue: drain PV_{N-2} (s0/alpha0), Softmax_{N-1} (qk1 -> s1/alpha1), PV_{N-1} (s1/alpha1)
-  update_pv(num_iters - 2, s0_ref, alpha0_ref)
-  online_softmax(qk1_ref, s1_ref, alpha1_ref)
-  update_pv(num_iters - 1, s1_ref, alpha1_ref)
+  # Epilogue: overlap QK_{N-1} with Softmax_{N-2}+PV_{N-2}, then drain Softmax_{N-1}+PV_{N-1}
+  compute_qk(num_iters - 1, qk1_ref)
+  softmax_and_pv(num_iters - 2, qk0_ref)
+  softmax_and_pv(num_iters - 1, qk1_ref)
 
   l = l_scratch_ref[...]
   l_inv = jnp.tile(1.0 / l, (1, head_dim_repeats))[..., :head_dim]
@@ -138,10 +125,6 @@ def _pallas_kernel(
       pltpu.VMEM((bq, head_dim), jnp.float32),  # output
       pltpu.VMEM((bq, bkv_compute), jnp.float32),  # QK 0
       pltpu.VMEM((bq, bkv_compute), jnp.float32),  # QK 1
-      pltpu.VMEM((bq, bkv_compute), jnp.float32),  # S 0
-      pltpu.VMEM((bq, bkv_compute), jnp.float32),  # S 1
-      pltpu.VMEM((bq, NUM_LANES), jnp.float32),  # alpha 0
-      pltpu.VMEM((bq, NUM_LANES), jnp.float32),  # alpha 1
   ]
 
   return pl.pallas_call(
@@ -163,5 +146,5 @@ def _pallas_kernel(
           dimension_semantics=("parallel", "parallel"),
       ),
       out_shape=jax.ShapeDtypeStruct(q.shape, q.dtype),
-      name="mha_kv_cached_pipe3_noalias_unroll_exp2_fwd",
+      name="mha_kv_cached_pipe2_noalias_unroll_exp2_fwd",
   )(q, k, v)
