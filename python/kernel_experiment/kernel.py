@@ -70,14 +70,14 @@ def _forward_kernel(
     l_next = l_curr + alpha * l_prev
     m_scratch_ref[...] = m_next
     l_scratch_ref[...] = l_next
-    dst_s_ref[...] = s_curr.astype(dst_s_ref.dtype)
+    dst_s_ref[...] = s_curr
     dst_alpha_ref[...] = alpha
 
   def update_pv(idx, src_s_ref, src_alpha_ref):
     slice_v = pl.ds(idx * bkv_compute, bkv_compute)
     s_prev = src_s_ref[...]
     alpha_prev = src_alpha_ref[...]
-    v = v_ref[slice_v, :]
+    v = v_ref[slice_v, :].astype(jnp.float32)
     o_curr = lax.dot_general(
         s_prev, v, NN_DIM_NUMBERS, preferred_element_type=jnp.float32
     )
@@ -137,8 +137,8 @@ def _pallas_kernel(
       pltpu.VMEM((bq, head_dim), jnp.float32),  # output
       pltpu.VMEM((bq, bkv_compute), jnp.float32),  # QK 0
       pltpu.VMEM((bq, bkv_compute), jnp.float32),  # QK 1
-      pltpu.VMEM((bq, bkv_compute), q.dtype),  # S 0 (bf16)
-      pltpu.VMEM((bq, bkv_compute), q.dtype),  # S 1 (bf16)
+      pltpu.VMEM((bq, bkv_compute), jnp.float32),  # S 0
+      pltpu.VMEM((bq, bkv_compute), jnp.float32),  # S 1
       pltpu.VMEM((bq, NUM_LANES), jnp.float32),  # alpha 0
       pltpu.VMEM((bq, NUM_LANES), jnp.float32),  # alpha 1
   ]
@@ -162,5 +162,5 @@ def _pallas_kernel(
           dimension_semantics=("parallel", "parallel"),
       ),
       out_shape=jax.ShapeDtypeStruct(q.shape, q.dtype),
-      name="mha_kv_cached_pipe3_noalias_unroll_bf16pv_fwd",
+      name="mha_kv_cached_pipe3_noalias_unroll_fwd",
   )(q, k, v)
