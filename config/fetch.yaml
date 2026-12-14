@@ -3,10 +3,54 @@ exp_id: <exp_id>
 spec:
   name: export-llo
   outputs:
-    - path: llo.tar.gz.b64
+    - path: p00.b64
+      type: text
+      required: true
+    - path: p01.b64
+      type: text
+      required: true
+    - path: p02.b64
+      type: text
+      required: true
+    - path: p03.b64
+      type: text
+      required: true
+    - path: p04.b64
+      type: text
+      required: true
+    - path: p05.b64
+      type: text
+      required: true
+    - path: p06.b64
+      type: text
+      required: true
+    - path: p07.b64
       type: text
       required: true
   command: |
     set -eu
     mkdir -p "$RESULT_LOCAL_DIR"
-    tar -czf - -C "$ARTIFACT_LOCAL_DIR" llo hlo | base64 > "$RESULT_LOCAL_DIR/llo.tar.gz.b64"
+    cd "$ARTIFACT_LOCAL_DIR"
+    find llo hlo -type f \( \
+      -name '*-final_bundles.txt' -o \
+      -name '*-deduplication-map.txt' -o \
+      -name '*-final-top-level-llo.txt' -o \
+      -name '*-post-delay-converter.txt' -o \
+      -name '*-buffer-assignment.txt' -o \
+      -name '*-pb-assembly.txt' -o \
+      -name '*-pb-assembly-final-binary.txt' -o \
+      -name '*-assembly-pre-overlay.txt' -o \
+      -name '*-compiler-metadata-final-binary.txt' -o \
+      -name '*.after_optimizations.txt' \
+    \) | GZIP=-9 tar -czf - -T - | base64 > "$RESULT_LOCAL_DIR/all.b64"
+    python3 -c '
+    import os
+    from pathlib import Path
+    out = Path(os.environ["RESULT_LOCAL_DIR"])
+    data = (out / "all.b64").read_bytes()
+    n = 8
+    sz = (len(data) + n - 1) // n
+    for i in range(n):
+      (out / f"p{i:02d}.b64").write_bytes(data[i*sz:(i+1)*sz])
+    (out / "all.b64").unlink()
+    '
